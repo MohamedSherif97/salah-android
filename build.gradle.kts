@@ -10,8 +10,8 @@ android {
         applicationId = "com.mohamed.salah"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     // The project is flat on purpose: every folder Gradle needs is remapped to
@@ -19,6 +19,12 @@ android {
     sourceSets["main"].manifest.srcFile("AndroidManifest.xml")
     sourceSets["main"].java.srcDirs("src")
     sourceSets["main"].assets.srcDirs("src")
+
+    // The sources sit in the same folder as the assets, so keep them out of
+    // the package: the app needs index.html and adhan.mp3, not its own Java.
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:*.java"
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
