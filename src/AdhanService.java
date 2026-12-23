@@ -6,20 +6,32 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
+import android.database.ContentObserver;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaMetadata;
 import android.media.MediaPlayer;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.provider.Settings;
 
 /**
- * Plays the adhan from inside a foreground service, which is what lets the
- * sound arrive with the app closed and the phone locked. It stops on its own
- * when the recording ends, on the notification's stop action, or when the app
- * is opened and anything is tapped.
+ * Plays the adhan from a foreground service, which is what lets the sound arrive
+ * with the app closed and the phone locked.
+ *
+ * Three ways to stop it, and all three work without opening anything:
+ *   - the media controls on the lock screen, which this registers a MediaSession
+ *     for, so the stop button is there without expanding the notification;
+ *   - the stop action on the notification itself;
+ *   - the volume keys. A change to the media volume while the adhan plays ends
+ *     it, which is what a hand reaching for the phone at five in the morning
+ *     does first. One limit worth knowing: if the volume is already at the top
+ *     and he presses up again, nothing changes, so nothing is delivered.
  */
 public class AdhanService extends Service {
 
@@ -30,6 +42,10 @@ public class AdhanService extends Service {
     private MediaPlayer player;
     private AudioManager audio;
     private AudioFocusRequest focus;
+    private MediaSession session;
+    private ContentObserver volume;
+    private boolean finishing = false;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable guard = new Runnable() {
         @Override public void run() { finish(); }
@@ -42,6 +58,17 @@ public class AdhanService extends Service {
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        session = new MediaSession(this, "salah-adhan");
+        session.setCallback(new MediaSession.Callback() {
+            @Override public void onStop() { finish(); }
+            @Override public void onPause() { finish(); }
+        });
+        session.setActive(true);
+    }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             finish();
@@ -51,9 +78,21 @@ public class AdhanService extends Service {
         String name = intent != null ? intent.getStringExtra("name") : null;
         if (name == null || name.isEmpty()) name = "الصلاة";
 
+        finishing = false;
         startForeground(NOTE_ID, notification(name));
+        watchVolume();
         play(name);
         return START_NOT_STICKY;
+    }
+
+    /** A volume key press moves the media volume, and that is what we listen for. */
+    private void watchVolume() {
+        if (volume != null) return;
+        volume = new ContentObserver(new Handler(Looper.getMainLooper())) {
+            @Override public void onChange(boolean selfChange) { finish(); }
+        };
+        getContentResolver().registerContentObserver(
+                Settings.System.getUriFor("volume_music"), false, volume);
     }
 
     private Notification notification(String name) {
@@ -66,6 +105,9 @@ public class AdhanService extends Service {
         stopIntent.setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getService(this, 2, stopIntent, flags);
 
+        Notification.Action stopAction =
+                new Notification.Action.Builder(null, "إيقاف الأذان", stopPi).build();
+
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, Scheduler.CHANNEL)
                 : new Notification.Builder(this);
@@ -74,7 +116,14 @@ public class AdhanService extends Service {
                 .setSmallIcon(R.drawable.ic_stat_adhan)
                 .setOngoing(true)
                 .setContentIntent(openApp)
-                .addAction(new Notification.Action.Builder(null, "إيقاف الأذان", stopPi).build());
+                .addAction(stopAction);
+
+        // Media style, with the stop action in the compact view, is what puts a
+        // control on the lock screen and in the media carousel without a swipe.
+        Notification.MediaStyle style = new Notification.MediaStyle()
+                .setMediaSession(session.getSessionToken())
+                .setShowActionsInCompactView(0);
+        b.setStyle(style);
         return b.build();
     }
 
@@ -110,17 +159,43 @@ public class AdhanService extends Service {
             player.prepare();
             player.start();
             handler.postDelayed(guard, MAX_MS);
+
+            session.setMetadata(new MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, "أذان " + name)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, "مواقيت الصلاة")
+                    .build());
+            session.setPlaybackState(new PlaybackState.Builder()
+                    .setActions(PlaybackState.ACTION_STOP | PlaybackState.ACTION_PAUSE)
+                    .setState(PlaybackState.STATE_PLAYING, 0, 1f)
+                    .build());
         } catch (Exception e) {
             finish();
         }
     }
 
     private void finish() {
+        if (finishing) return;
+        finishing = true;
+
         handler.removeCallbacks(guard);
         if (player != null) {
             try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) { }
             try { player.release(); } catch (Exception ignored) { }
             player = null;
+        }
+        if (volume != null) {
+            try { getContentResolver().unregisterContentObserver(volume); } catch (Exception ignored) { }
+            volume = null;
+        }
+        if (session != null) {
+            try {
+                session.setPlaybackState(new PlaybackState.Builder()
+                        .setState(PlaybackState.STATE_STOPPED, 0, 0f)
+                        .build());
+                session.setActive(false);
+                session.release();
+            } catch (Exception ignored) { }
+            session = null;
         }
         if (audio != null) {
             if (Build.VERSION.SDK_INT >= 26 && focus != null) audio.abandonAudioFocusRequest(focus);
@@ -137,6 +212,10 @@ public class AdhanService extends Service {
         if (player != null) {
             try { player.release(); } catch (Exception ignored) { }
             player = null;
+        }
+        if (session != null) {
+            try { session.release(); } catch (Exception ignored) { }
+            session = null;
         }
         super.onDestroy();
     }
