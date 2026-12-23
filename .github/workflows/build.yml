@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -22,3 +25,9 @@ jobs:
         with:
           name: salah-apk
           path: build/outputs/apk/release/*.apk
+      - name: publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1
+          name: salah apk
+          files: build/outputs/apk/release/*.apk
