@@ -1,4 +1,4 @@
-name: release v3
+name: release v4
 
 on:
   push:
@@ -24,6 +24,6 @@ jobs:
       - name: publish
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3
-          name: salah apk 1.2
+          tag_name: v4
+          name: salah apk 1.4
           files: build/outputs/apk/release/*.apk
