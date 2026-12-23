@@ -71,7 +71,7 @@ public class AdhanService extends Service {
                 : new Notification.Builder(this);
         b.setContentTitle("أذان " + name)
                 .setContentText("اضغط لإيقافه")
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setSmallIcon(R.drawable.ic_stat_adhan)
                 .setOngoing(true)
                 .setContentIntent(openApp)
                 .addAction(new Notification.Action.Builder(null, "إيقاف الأذان", stopPi).build());
