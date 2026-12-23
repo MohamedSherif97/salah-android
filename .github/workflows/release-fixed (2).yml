@@ -1,0 +1,35 @@
+name: release apk
+
+# Publishing is manual and names its tag. A push must never publish: an
+# existing tag that gets replaced is a version nobody checked, and the phone
+# that installed it has no way to tell.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag to publish (for example v5)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: build
+        run: gradle assembleRelease --no-daemon
+      - name: publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: salah apk ${{ inputs.tag }}
+          files: build/outputs/apk/release/*.apk
