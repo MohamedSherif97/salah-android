@@ -18,6 +18,8 @@
 
     <application
         android:label="مواقيت الصلاة"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="true"
         android:supportsRtl="true">
