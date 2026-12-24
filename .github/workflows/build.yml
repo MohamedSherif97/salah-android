@@ -1,0 +1,37 @@
+name: release apk
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag to publish (for example v5)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: put the current sources in place
+        run: |
+          cd src
+          mv -f "MainActivity (2).java" MainActivity.java
+          mv -f "Scheduler (2).java" Scheduler.java
+          mv -f "AdhanReceiver (2).java" AdhanReceiver.java
+          rm -f "index (2).html"
+          ls -l
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: build
+        run: gradle assembleRelease --no-daemon
+      - name: publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: salah apk ${{ inputs.tag }}
+          files: build/outputs/apk/release/*.apk
