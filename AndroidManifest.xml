@@ -11,6 +11,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Asking the phone to stop restricting this app, from inside the app.
+         Without it the battery screen cannot be opened for us specifically. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- The pages are refreshed from the site when there is a network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- The times are computed from the position, so the app has to be able to
          ask for it. Coarse is enough for a city; fine names the area. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
