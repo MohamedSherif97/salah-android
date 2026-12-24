@@ -33,6 +33,23 @@ final class Health {
         return am != null && am.canScheduleExactAlarms();
     }
 
+    /*
+     * Samsung's "Allow background activity" is a different switch from the Doze
+     * exemption above, and it can be off while the app still counts as
+     * unrestricted for Doze. Read it too, so the app says which one is shut.
+     */
+    static boolean backgroundRestricted(Context c) {
+        if (Build.VERSION.SDK_INT < 28) return false;
+        android.app.ActivityManager am =
+            (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        return am != null && am.isBackgroundRestricted();
+    }
+
+    /** The app's own settings page, where that background switch lives. */
+    static void openApp(Context c) {
+        openAppSettings(c);
+    }
+
     /** Straight to the screen that turns the restriction off, for this app only. */
     static void openBattery(Context c) {
         if (Build.VERSION.SDK_INT >= 23) {
