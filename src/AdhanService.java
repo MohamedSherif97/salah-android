@@ -127,6 +127,19 @@ public class AdhanService extends Service {
         return b.build();
     }
 
+    /**
+     * الفجر له تسجيله، وفيه «الصلاة خير من النوم». باقي الصلوات على التسجيل
+     * القديم. الاختيار جاي من شيت الإعدادات في الصفحة، والافتراضي شغال.
+     */
+    private String assetFor(String name) {
+        String n = name == null ? "" : name.trim();
+        boolean fajr = n.contains("الفجر") || "fajr".equalsIgnoreCase(n);
+        if (!fajr) return "adhan.mp3";
+        boolean want = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE)
+                .getBoolean("fajrAdhan", true);
+        return want ? "adhan-fajr.mp3" : "adhan.mp3";
+    }
+
     private void play(String name) {
         try {
             audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -145,7 +158,13 @@ public class AdhanService extends Service {
                 }
             }
 
-            AssetFileDescriptor afd = getAssets().openFd("adhan.mp3");
+            AssetFileDescriptor afd;
+            try {
+                afd = getAssets().openFd(assetFor(name));
+            } catch (Exception e) {
+                // ملف ناقص في حزمة قديمة ما يمنعش الأذان نفسه.
+                afd = getAssets().openFd("adhan.mp3");
+            }
             player = new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
