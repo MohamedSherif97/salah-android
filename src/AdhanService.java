@@ -129,15 +129,12 @@ public class AdhanService extends Service {
 
     /**
      * الفجر له تسجيله، وفيه «الصلاة خير من النوم». باقي الصلوات على التسجيل
-     * القديم. الاختيار جاي من شيت الإعدادات في الصفحة، والافتراضي شغال.
+     * القديم. مفيش إعداد ومفيش اختيار: الفجر دايمًا بأذان الفجر.
      */
     private String assetFor(String name) {
         String n = name == null ? "" : name.trim();
         boolean fajr = n.contains("الفجر") || "fajr".equalsIgnoreCase(n);
         if (!fajr) return "adhan.mp3";
-        boolean want = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE)
-                .getBoolean("fajrAdhan", true);
-        if (!want) return "adhan.mp3";
         String found = fajrAsset();
         return found != null ? found : "adhan.mp3";
     }

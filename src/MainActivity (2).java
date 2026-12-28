@@ -294,19 +294,6 @@ public class MainActivity extends Activity {
             AdhanService.stop(ctx);
         }
 
-        /** أذان الفجر لوحده ولا زي باقي الصلوات. الخدمة بتقرا نفس القيمة. */
-        @JavascriptInterface
-        public void setFajrAdhan(boolean on) {
-            ctx.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE)
-                    .edit().putBoolean("fajrAdhan", on).apply();
-        }
-
-        @JavascriptInterface
-        public String fajrAdhan() {
-            return ctx.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE)
-                    .getBoolean("fajrAdhan", true) ? "1" : "0";
-        }
-
         @JavascriptInterface
         public String health() {
             if (ctx instanceof MainActivity) return ((MainActivity) ctx).healthJson();
