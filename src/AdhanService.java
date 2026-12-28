@@ -137,7 +137,29 @@ public class AdhanService extends Service {
         if (!fajr) return "adhan.mp3";
         boolean want = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE)
                 .getBoolean("fajrAdhan", true);
-        return want ? "adhan-fajr.mp3" : "adhan.mp3";
+        if (!want) return "adhan.mp3";
+        String found = fajrAsset();
+        return found != null ? found : "adhan.mp3";
+    }
+
+    /**
+     * تسجيل الفجر جوّا الحزمة. بيتدور عليه بدل ما اسمه يكون مكتوب: النسخة اللي
+     * بتترفع من الويب ممكن تنزل باسم «adhan-fajr (2).mp3»، والاسم اللي صح في
+     * بناء يبقى غلط في اللي بعده.
+     */
+    private String fajrAsset() {
+        for (String fixed : new String[] { "adhan-fajr.mp3", "adhan_fajr.mp3" }) {
+            try {
+                getAssets().openFd(fixed).close();
+                return fixed;
+            } catch (Exception ignored) { /* keep looking */ }
+        }
+        try {
+            for (String f : getAssets().list("")) {
+                if (f.startsWith("adhan") && f.contains("fajr")) return f;
+            }
+        } catch (Exception ignored) { /* no list, no Fajr recording */ }
+        return null;
     }
 
     private void play(String name) {
