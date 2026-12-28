@@ -10,8 +10,8 @@ android {
         applicationId = "com.mohamed.salah"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.6"
+        versionCode = 13
+        versionName = "1.13"
     }
 
     // The project is flat on purpose: every folder Gradle needs is remapped to
